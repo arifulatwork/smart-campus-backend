@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.smartcampus.backend.dto.RoomComparisonResponse;
 import com.smartcampus.backend.dto.SensorReadingRequest;
 import com.smartcampus.backend.dto.SensorReadingResponse;
 import com.smartcampus.backend.entity.Room;
@@ -163,6 +164,65 @@ public class SensorReadingService {
             response.setLightRaw(reading.getLightRaw());
             response.setTimestamp(reading.getRecordedAt());
             response.setMock(reading.isMock());
+
+            responses.add(response);
+        }
+
+        return responses;
+    }
+
+    // Compare average sensor values of rooms
+    public List<RoomComparisonResponse> getRoomComparison(
+            int hours, boolean mock) {
+
+        // Check the time period
+        if (hours < 1 || hours > 168) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Invalid time period");
+        }
+
+        // Calculate the time range
+        OffsetDateTime endTime = OffsetDateTime.now();
+        OffsetDateTime startTime = endTime.minusHours(hours);
+
+        // Get all rooms
+        List<Room> rooms = roomRepository.findAll();
+
+        List<RoomComparisonResponse> responses = new ArrayList<>();
+
+        for (Room room : rooms) {
+
+            // Skip inactive rooms
+            if (!room.isActive()) {
+                continue;
+            }
+
+            // Get average values for the room
+            List<Object[]> results =
+                    sensorReadingRepository.getRoomAverages(
+                            room.getId(),
+                            mock,
+                            startTime,
+                            endTime);
+
+            RoomComparisonResponse response =
+                    new RoomComparisonResponse();
+
+            response.setRoomId(room.getId());
+            response.setRoomName(room.getName());
+            response.setHours(hours);
+            response.setMock(mock);
+
+            if (!results.isEmpty()) {
+
+                Object[] values = results.get(0);
+
+                response.setAverageTemperature((Double) values[0]);
+                response.setAverageHumidity((Double) values[1]);
+                response.setAverageNoiseRms((Double) values[2]);
+                response.setAverageLightRaw((Double) values[3]);
+                response.setReadingCount((Long) values[4]);
+            }
 
             responses.add(response);
         }

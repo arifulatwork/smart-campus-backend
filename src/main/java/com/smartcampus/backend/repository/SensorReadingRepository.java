@@ -6,6 +6,8 @@ import java.util.Optional;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.smartcampus.backend.entity.SensorReading;
 
@@ -25,4 +27,22 @@ public interface SensorReadingRepository
             OffsetDateTime startTime,
             OffsetDateTime endTime,
             Pageable pageable);
+
+    // Calculate average sensor values for a room
+    @Query("""
+        SELECT AVG(s.temperature),
+               AVG(s.humidity),
+               AVG(s.noiseRms),
+               AVG(s.lightRaw),
+               COUNT(s.id)
+        FROM SensorReading s
+        WHERE s.roomId = :roomId
+        AND s.mock = :mock
+        AND s.recordedAt BETWEEN :startTime AND :endTime
+        """)
+    List<Object[]> getRoomAverages(
+            @Param("roomId") Long roomId,
+            @Param("mock") boolean mock,
+            @Param("startTime") OffsetDateTime startTime,
+            @Param("endTime") OffsetDateTime endTime);
 }

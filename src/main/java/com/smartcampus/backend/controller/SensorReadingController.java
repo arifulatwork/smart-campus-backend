@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.smartcampus.backend.dto.RoomComparisonResponse;
 import com.smartcampus.backend.dto.SensorReadingRequest;
 import com.smartcampus.backend.dto.SensorReadingResponse;
 import com.smartcampus.backend.service.SensorReadingService;
@@ -59,5 +60,16 @@ public class SensorReadingController {
             boolean mock) {
 
         return sensorReadingService.getHistory(roomId, hours, mock);
+    }
+
+    // Compare average sensor values of rooms
+    @GetMapping("/comparison")
+    public List<RoomComparisonResponse> getRoomComparison(
+            @RequestParam(name = "hours", defaultValue = "24")
+            int hours,
+            @RequestParam(name = "mock", defaultValue = "false")
+            boolean mock) {
+
+        return sensorReadingService.getRoomComparison(hours, mock);
     }
 }
