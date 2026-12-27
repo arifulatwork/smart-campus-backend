@@ -1,0 +1,35 @@
+package com.smartcampus.backend.controller;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.smartcampus.backend.dto.SensorReadingRequest;
+import com.smartcampus.backend.dto.SensorReadingResponse;
+import com.smartcampus.backend.service.SensorReadingService;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/sensor-readings")
+public class SensorReadingController {
+
+    private final SensorReadingService sensorReadingService;
+
+    public SensorReadingController(
+            SensorReadingService sensorReadingService) {
+
+        this.sensorReadingService = sensorReadingService;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public SensorReadingResponse addReading(
+            @Valid @RequestBody SensorReadingRequest request) {
+
+        return sensorReadingService.saveReading(request);
+    }
+}
