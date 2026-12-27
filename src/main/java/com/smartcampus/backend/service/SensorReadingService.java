@@ -25,10 +25,10 @@ public class SensorReadingService {
         this.sensorReadingRepository = sensorReadingRepository;
     }
 
+    // Save sensor data
     public SensorReadingResponse saveReading(
             SensorReadingRequest request) {
 
-        // Check if the room exists
         Room room = roomRepository.findById(request.getRoomId())
                 .orElse(null);
 
@@ -37,13 +37,11 @@ public class SensorReadingService {
                     HttpStatus.NOT_FOUND, "Room not found");
         }
 
-        // Check if the room is active
         if (!room.isActive()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Room is inactive");
         }
 
-        // Create a new sensor reading
         SensorReading reading = new SensorReading();
 
         reading.setRoomId(request.getRoomId());
@@ -54,11 +52,9 @@ public class SensorReadingService {
         reading.setRecordedAt(request.getTimestamp());
         reading.setMock(request.isMock());
 
-        // Save the reading in the database
         SensorReading savedReading =
                 sensorReadingRepository.save(reading);
 
-        // Create the response
         SensorReadingResponse response =
                 new SensorReadingResponse();
 
@@ -71,6 +67,44 @@ public class SensorReadingService {
         response.setLightRaw(savedReading.getLightRaw());
         response.setTimestamp(savedReading.getRecordedAt());
         response.setMock(savedReading.isMock());
+
+        return response;
+    }
+
+    // Get the latest sensor reading
+    public SensorReadingResponse getLatestReading(
+            Long roomId, boolean mock) {
+
+        Room room = roomRepository.findById(roomId)
+                .orElse(null);
+
+        if (room == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Room not found");
+        }
+
+        SensorReading reading = sensorReadingRepository
+                .findFirstByRoomIdAndMockOrderByRecordedAtDescIdDesc(
+                        roomId, mock)
+                .orElse(null);
+
+        if (reading == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "No sensor reading found");
+        }
+
+        SensorReadingResponse response =
+                new SensorReadingResponse();
+
+        response.setId(reading.getId());
+        response.setRoomId(reading.getRoomId());
+        response.setRoomName(room.getName());
+        response.setTemperature(reading.getTemperature());
+        response.setHumidity(reading.getHumidity());
+        response.setNoiseRms(reading.getNoiseRms());
+        response.setLightRaw(reading.getLightRaw());
+        response.setTimestamp(reading.getRecordedAt());
+        response.setMock(reading.isMock());
 
         return response;
     }
