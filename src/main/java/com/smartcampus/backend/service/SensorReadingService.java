@@ -1,5 +1,10 @@
 package com.smartcampus.backend.service;
 
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -107,5 +112,61 @@ public class SensorReadingService {
         response.setMock(reading.isMock());
 
         return response;
+    }
+
+    // Get sensor reading history
+    public List<SensorReadingResponse> getHistory(
+            Long roomId, int hours, boolean mock) {
+
+        // Check if the room exists
+        Room room = roomRepository.findById(roomId)
+                .orElse(null);
+
+        if (room == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Room not found");
+        }
+
+        // Check the time period
+        if (hours < 1 || hours > 168) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Invalid time period");
+        }
+
+        // Calculate the time range
+        OffsetDateTime endTime = OffsetDateTime.now();
+        OffsetDateTime startTime = endTime.minusHours(hours);
+
+        // Get readings from the database
+        List<SensorReading> readings = sensorReadingRepository
+                .findByRoomIdAndMockAndRecordedAtBetweenOrderByRecordedAtDescIdDesc(
+                        roomId,
+                        mock,
+                        startTime,
+                        endTime,
+                        PageRequest.of(0, 1000));
+
+        List<SensorReadingResponse> responses = new ArrayList<>();
+
+        // Convert readings into responses
+        for (SensorReading reading : readings) {
+
+            SensorReadingResponse response =
+                    new SensorReadingResponse();
+
+            response.setId(reading.getId());
+            response.setRoomId(reading.getRoomId());
+            response.setRoomName(room.getName());
+            response.setTemperature(reading.getTemperature());
+            response.setHumidity(reading.getHumidity());
+            response.setNoiseRms(reading.getNoiseRms());
+            response.setLightRaw(reading.getLightRaw());
+            response.setTimestamp(reading.getRecordedAt());
+            response.setMock(reading.isMock());
+
+            responses.add(response);
+        }
+
+        return responses;
     }
 }

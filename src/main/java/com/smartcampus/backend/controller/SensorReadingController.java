@@ -1,5 +1,7 @@
 package com.smartcampus.backend.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,5 +47,17 @@ public class SensorReadingController {
             boolean mock) {
 
         return sensorReadingService.getLatestReading(roomId, mock);
+    }
+
+    // Get sensor reading history
+    @GetMapping("/history/{roomId}")
+    public List<SensorReadingResponse> getHistory(
+            @PathVariable("roomId") Long roomId,
+            @RequestParam(name = "hours", defaultValue = "24")
+            int hours,
+            @RequestParam(name = "mock", defaultValue = "false")
+            boolean mock) {
+
+        return sensorReadingService.getHistory(roomId, hours, mock);
     }
 }
