@@ -1,22 +1,25 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 
-const library = ref(null)
+const room1 = ref(null)
+const room2 = ref(null)
 const error = ref('')
 const loading = ref(true)
 
 let timer = null
 
-// Get library sensor readings from the backend
+// Get sensor readings from both library rooms
 async function loadReadings() {
   try {
-    const response = await fetch('/api/sensor-readings/latest/1')
+    const response1 = await fetch('/api/sensor-readings/latest/1')
+    const response2 = await fetch('/api/sensor-readings/latest/2')
 
-    if (!response.ok) {
+    if (!response1.ok || !response2.ok) {
       throw new Error('Could not load sensor data')
     }
 
-    library.value = await response.json()
+    room1.value = await response1.json()
+    room2.value = await response2.json()
 
     error.value = ''
   } catch {
@@ -69,35 +72,43 @@ onUnmounted(() => {
       {{ error }}
     </p>
 
-    <section v-if="library" class="room-card">
-      <h2>{{ library.roomName }}</h2>
+    <div class="rooms">
+      <div
+        v-for="room in [room1, room2]"
+        :key="room?.roomId"
+        class="room-wrapper"
+      >
+        <section v-if="room" class="room-card">
+          <h2>Room {{ room.roomId }}</h2>
 
-      <div class="sensors">
-        <div class="sensor">
-          <p>Temperature</p>
-          <h3>{{ formatValue(library.temperature) }} °C</h3>
-        </div>
+          <div class="sensors">
+            <div class="sensor">
+              <p>Temperature</p>
+              <h3>{{ formatValue(room.temperature) }} °C</h3>
+            </div>
 
-        <div class="sensor">
-          <p>Humidity</p>
-          <h3>{{ formatValue(library.humidity) }} %</h3>
-        </div>
+            <div class="sensor">
+              <p>Humidity</p>
+              <h3>{{ formatValue(room.humidity) }} %</h3>
+            </div>
 
-        <div class="sensor">
-          <p>Noise Level</p>
-          <h3>{{ formatValue(library.noiseRms) }} RMS</h3>
-        </div>
+            <div class="sensor">
+              <p>Noise Level</p>
+              <h3>{{ formatValue(room.noiseRms) }} RMS</h3>
+            </div>
 
-        <div class="sensor">
-          <p>Light Level</p>
-          <h3>{{ formatValue(library.lightRaw) }} Raw</h3>
-        </div>
+            <div class="sensor">
+              <p>Light Level</p>
+              <h3>{{ formatValue(room.lightRaw) }} Raw</h3>
+            </div>
+          </div>
+
+          <p class="timestamp">
+            Last reading: {{ formatTime(room.timestamp) }}
+          </p>
+        </section>
       </div>
-
-      <p class="timestamp">
-        Last reading: {{ formatTime(library.timestamp) }}
-      </p>
-    </section>
+    </div>
 
     <p class="refresh-info">
       Data refreshes automatically every 5 seconds.
